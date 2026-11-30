@@ -1,25 +1,25 @@
 {
-  "updated": "25.11.2026",
+  "updated": "27.11.2026",
   "funds": [
     {
       "name": "Romania Equity",
       "isin": "LU0345402092",
       "currency": "RON",
-      "nav": 4898.13,
-      "change": 0.37,
-      "updated": "26.11.2026",
+      "nav": 4958.58,
+      "change": 1.23,
+      "updated": "27.11.2026",
       "data_source": "Finanzen.net (Morningstar/SIX)"
     },
     {
       "name": "ING Dinamic RON",
       "isin": "LU1505916434",
       "currency": "RON",
-      "nav": 2093.71,
-      "change": -0.34,
-      "updated": "25.11.2026"
+      "nav": 2108.76,
+      "change": 0.72,
+      "updated": "27.11.2026"
     }
   ],
   "source": "Goldman Sachs",
   "source_url": "https://am.gs.com/ro-ro/individual/funds",
-  "checked_at": "2026-11-30T03:05:02+00:00"
+  "checked_at": "2026-11-30T10:30:25+00:00"
 }
