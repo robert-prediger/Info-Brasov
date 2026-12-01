@@ -14,12 +14,12 @@
       "name": "ING Dinamic RON",
       "isin": "LU1505916434",
       "currency": "RON",
-      "nav": 2108.76,
-      "change": 0.72,
-      "updated": "27.11.2026"
+      "nav": 2122.23,
+      "change": 0.64,
+      "updated": "30.11.2026"
     }
   ],
   "source": "Goldman Sachs",
   "source_url": "https://am.gs.com/ro-ro/individual/funds",
-  "checked_at": "2026-12-01T05:24:09+00:00"
+  "checked_at": "2026-12-01T16:32:51+00:00"
 }
