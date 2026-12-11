@@ -1,0 +1,32 @@
+name: Diag funds (temporary)
+on:
+  push:
+    branches: [claude/diag-funds]
+jobs:
+  diag:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          python3 <<'PY'
+          import json,urllib.request
+          Q='''query getFunds($fundRequest: FundRequest) { fundData(fundRequest: $fundRequest) { funds { fundName shareClasses { shareClassId baseCurrency dailyPerformance { nav { asAtDate value } navChange { asAtDate value } } } } } }'''
+          def page(off, limit=100, text=''):
+              v={'fundRequest':{'country':'ro','language':'ro','audience':'individual','limit':limit,'offset':off,'sortBy':'FN','sortOrder':'ASC','filterParam':{'searchText':text}}}
+              r=urllib.request.Request('https://am.gs.com/services/funds',data=json.dumps({'query':Q,'variables':v}).encode(),headers={'Content-Type':'application/json','Accept':'application/json','Referer':'https://am.gs.com/ro-ro/individual/funds','User-Agent':'Info-Brasov/1.0'})
+              raw=urllib.request.urlopen(r,timeout=45).read()
+              d=json.loads(raw)
+              if d.get('errors'): print('ERRORS',json.dumps(d['errors'])[:800])
+              return (d.get('data') or {}).get('fundData',{}).get('funds') or []
+          off=0
+          while off<1000:
+              f=page(off); print('offset',off,'funds',len(f))
+              for x in f:
+                  n=x['fundName']
+                  for s in x.get('shareClasses') or []:
+                      if s.get('shareClassId') in ('LU0345402092','LU1505916434') or any(k in n for k in ('Romania','Dinamic','ING')):
+                          print('  ',n,'|',s.get('shareClassId'),'|',s.get('baseCurrency'),'|',json.dumps(s.get('dailyPerformance')))
+              if not f: break
+              off+=len(f)
+          for t in ('LU0345402092','LU1505916434','Romania','Dinamic'):
+              f=page(0,100,t); print('search',t,len(f),[x['fundName'] for x in f][:5])
+          PY
