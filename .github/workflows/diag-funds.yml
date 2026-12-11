@@ -8,25 +8,21 @@ jobs:
     steps:
       - run: |
           python3 <<'PY'
-          import json,urllib.request
-          Q='''query getFunds($fundRequest: FundRequest) { fundData(fundRequest: $fundRequest) { funds { fundName shareClasses { shareClassId baseCurrency dailyPerformance { nav { asAtDate value } navChange { asAtDate value } } } } } }'''
-          def page(country,lang,aud,off=0,text=''):
-              v={'fundRequest':{'country':country,'language':lang,'audience':aud,'limit':100,'offset':off,'sortBy':'FN','sortOrder':'ASC','filterParam':{'searchText':text}}}
-              r=urllib.request.Request('https://am.gs.com/services/funds',data=json.dumps({'query':Q,'variables':v}).encode(),headers={'Content-Type':'application/json','Accept':'application/json','Referer':'https://am.gs.com/ro-ro/individual/funds','User-Agent':'Info-Brasov/1.0'})
-              try: d=json.loads(urllib.request.urlopen(r,timeout=45).read())
-              except Exception as e: return 'ERR '+str(e)
-              if d.get('errors'): return 'ERRORS '+json.dumps(d['errors'])[:300]
-              return (d.get('data') or {}).get('fundData',{}).get('funds') or []
-          f=page('ro','ro','individual'); print('ro/ro/individual names:',[x['fundName'] for x in f] if isinstance(f,list) else f)
-          for c,l,a in [('ro','en','individual'),('ro','ro','adviser'),('ro','en','adviser'),('ro','ro','institutional'),('ro','en','institutional'),('lu','en','individual'),('lu','en','adviser'),('nl','en','individual'),('int','en','adviser')]:
-              tot=[]; off=0
-              while True:
-                  f=page(c,l,a,off)
-                  if not isinstance(f,list): tot=f; break
-                  if not f: break
-                  tot+=f; off+=len(f)
-                  if off>2000: break
-              if not isinstance(tot,list): print(c,l,a,tot); continue
-              hits=[(x['fundName'],s.get('shareClassId'),json.dumps((s.get('dailyPerformance') or {}).get('nav'))) for x in tot for s in (x.get('shareClasses') or []) if s.get('shareClassId') in ('LU0345402092','LU1505916434')]
-              print(c,l,a,'funds',len(tot),'hits',hits)
+          import urllib.request,re
+          from html import unescape
+          H={'User-Agent':'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131 Safari/537.36','Accept-Language':'en-US,en;q=0.9','Accept':'text/html,application/xhtml+xml'}
+          urls=[
+           'https://markets.ft.com/data/funds/tearsheet/summary?s=LU0345402092:RON',
+           'https://markets.ft.com/data/funds/tearsheet/summary?s=LU1505916434:RON',
+           'https://www.finanzen.net/fonds/historisch/goldman-sachs-romania-equity-x-ron-lu0345402092',
+           'https://www.morningstar.co.uk/uk/funds/SecuritySearchResults.aspx?search=LU1505916434',
+           'https://www.ing.ro/persoane-fizice/investitii/fonduri-de-investitii',
+          ]
+          for u in urls:
+              try:
+                  t=urllib.request.urlopen(urllib.request.Request(u,headers=H),timeout=30).read().decode('utf-8','replace')
+                  txt=re.sub(r'\s+',' ',unescape(re.sub(r'<[^>]+>',' ',re.sub(r'(?is)<(script|style).*?</\1>',' ',t))))
+                  i=txt.find('Price (RON)'); 
+                  print('OK',len(t),u); print('   ',txt[i:i+300] if i>=0 else txt[:300])
+              except Exception as e: print('FAIL',u,e)
           PY
