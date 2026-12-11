@@ -5,10 +5,10 @@
       "name": "Romania Equity",
       "isin": "LU0345402092",
       "currency": "RON",
-      "nav": 5083.82,
-      "change": 0.91,
-      "updated": "09.12.2026",
-      "data_source": "Finanzen.net (Morningstar/SIX)"
+      "nav": 5056.25,
+      "change": -0.54,
+      "updated": "10.12.2026",
+      "data_source": "Financial Times"
     },
     {
       "name": "ING Dinamic RON",
