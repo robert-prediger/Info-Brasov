@@ -59,10 +59,14 @@ jobs:
                   }
               )
 
-              raw = urllib.request.urlopen(
-                  req,
-                  timeout=30
-              ).read()
+              try:
+                  raw = urllib.request.urlopen(
+                      req,
+                      timeout=30
+                  ).read()
+              except Exception as exc:
+                  print(f"Page {page} could not be read: {exc}")
+                  continue
 
               text = raw.decode(
                   "iso-8859-2",
@@ -119,9 +123,27 @@ jobs:
                   break
 
           if station_text is None:
-              raise RuntimeError(
-                  "OMV Gara nu a fost gasit."
+              # GazOnline sometimes drops the station for a while. Do not fail
+              # (and send an email) every half hour; fail only if prices get old.
+              stale_days = 4
+              age = None
+              try:
+                  with open("fuel.json", "r", encoding="utf-8") as f:
+                      last = datetime.strptime(
+                          json.load(f)["updated"], "%d.%m.%Y %H:%M"
+                      )
+                  age = (datetime.now() - last).days
+              except Exception:
+                  pass
+              print(
+                  "::warning::OMV Gara nu a fost gasit pe GazOnline; "
+                  f"pastram preturile existente (vechime: {age} zile)."
               )
+              if age is None or age > stale_days:
+                  raise RuntimeError(
+                      f"OMV Gara nu a fost gasit, iar preturile au {age} zile."
+                  )
+              raise SystemExit(0)
 
           matches = re.findall(
               r'UnTip\(\)">\s*(\d+\.\d+)',

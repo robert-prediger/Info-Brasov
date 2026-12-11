@@ -57,6 +57,7 @@ jobs:
 
           ENDPOINT = 'https://am.gs.com/services/funds'
           SOURCE = 'https://am.gs.com/ro-ro/individual/funds'
+          STALE_DAYS = 5  # covers weekends and bank holidays
           TARGETS = {'LU0345402092': 'Romania Equity', 'LU1505916434': 'ING Dinamic RON'}
           QUERY = '''query getFunds($fundRequest: FundRequest) {
             fundData(fundRequest: $fundRequest) {
@@ -105,17 +106,23 @@ jobs:
           def read_official_funds():
               found = {}
               # Fund Finder paginates by fund, not by share class.
-              for offset in range(0, 1000, 100):
+              offset = 0
+              seen_names = set()
+              while offset < 1000:
                   funds = fetch_page(offset)
+                  names = {f.get('fundName') for f in funds}
+                  print(f'Goldman page offset={offset}: {len(funds)} funds')
+                  if not funds or names <= seen_names:
+                      break
+                  seen_names |= names
                   for fund in funds:
                       for share in fund.get('shareClasses') or []:
                           isin = share.get('shareClassId')
                           if isin in TARGETS:
-                              if isin in found:
-                                  raise ValueError('Duplicate ISIN: ' + isin)
-                              found[isin] = share
-                  if len(found) == len(TARGETS) or len(funds) < 100:
+                              found.setdefault(isin, share)
+                  if len(found) == len(TARGETS):
                       break
+                  offset += len(funds)
               missing = set(TARGETS) - set(found)
               if missing:
                   raise ValueError('Goldman did not return required ISINs: ' + ', '.join(sorted(missing)))
@@ -208,13 +215,27 @@ jobs:
 
           def main(path=Path('funds.json')):
               old_data = json.loads(path.read_text(encoding='utf-8'))
-              data = build_data(old_data, read_official_funds())
+              source_error = None
+              try:
+                  data = build_data(old_data, read_official_funds())
+              except Exception as exc:
+                  # A temporary gap at the source must not fail the run (and send an email)
+                  # every hour. Keep the last verified values; fail only when they get old.
+                  source_error = exc
+                  data = json.loads(json.dumps(old_data))
               try:
                   apply_newer_romania_quote(data)
               except Exception as exc:
                   # Keep the official Goldman value if the independent cross-check is unavailable.
                   print(f'Finanzen.net fallback unavailable: {exc}')
-              data['checked_at'] = datetime.now(timezone.utc).isoformat(timespec='seconds')
+              if source_error is None:
+                  data['checked_at'] = datetime.now(timezone.utc).isoformat(timespec='seconds')
+              else:
+                  oldest = min(datetime.strptime(f['updated'], '%d.%m.%Y').date() for f in data['funds'])
+                  age = (date.today() - oldest).days
+                  print(f'::warning::Goldman source unavailable ({source_error}). Oldest NAV is from {oldest} ({age} days).')
+                  if age > STALE_DAYS:
+                      raise RuntimeError(f'Fund NAVs not updated for {age} days: {source_error}')
               text = json.dumps(data, ensure_ascii=False, indent=2) + '\n'
               if path.read_text(encoding='utf-8') != text:
                   temporary = path.with_suffix('.json.tmp')
