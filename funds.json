@@ -1,5 +1,5 @@
 {
-  "updated": "09.12.2026",
+  "updated": "10.12.2026",
   "funds": [
     {
       "name": "Romania Equity",
@@ -14,9 +14,10 @@
       "name": "ING Dinamic RON",
       "isin": "LU1505916434",
       "currency": "RON",
-      "nav": 2136.09,
-      "change": 0.3,
-      "updated": "09.12.2026"
+      "nav": 2119.21,
+      "change": -0.79,
+      "updated": "11.12.2026",
+      "data_source": "Financial Times"
     }
   ],
   "source": "Goldman Sachs",
