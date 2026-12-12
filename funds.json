@@ -1,13 +1,13 @@
 {
-  "updated": "10.12.2026",
+  "updated": "11.12.2026",
   "funds": [
     {
       "name": "Romania Equity",
       "isin": "LU0345402092",
       "currency": "RON",
-      "nav": 5056.25,
-      "change": -0.54,
-      "updated": "10.12.2026",
+      "nav": 4992.76,
+      "change": -1.26,
+      "updated": "11.12.2026",
       "data_source": "Financial Times"
     },
     {
