@@ -1,23 +1,23 @@
 {
   "source": "GazOnline",
   "station": "OMV Brasov - Gara, Bd. Garii 7A",
-  "updated": "15.12.2026 20:50",
+  "updated": "16.12.2026 10:07",
   "prices": {
     "super95": 8.99,
     "maxx100": 9.64,
-    "diesel": 10.34,
-    "maxxdiesel": 11.43
+    "diesel": 10.2,
+    "maxxdiesel": 11.29
   },
   "previous": {
     "super95": 9.0,
     "maxx100": 9.65,
-    "diesel": 9.83,
-    "maxxdiesel": 10.92
+    "diesel": 10.34,
+    "maxxdiesel": 11.43
   },
   "changes": {
     "super95": -0.01,
     "maxx100": -0.01,
-    "diesel": 0.51,
-    "maxxdiesel": 0.51
+    "diesel": -0.14,
+    "maxxdiesel": -0.14
   }
 }
