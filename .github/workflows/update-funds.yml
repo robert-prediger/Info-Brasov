@@ -157,7 +157,8 @@ jobs:
                   # Goldman navChange is an amount in RON, not a percentage.
                   change = round(delta / (nav - delta) * 100, 2)
                   output.append({**old, 'name': name, 'currency': 'RON', 'nav': round(nav, 2),
-                                 'change': change, 'updated': nav_date.strftime('%d.%m.%Y')})
+                                 'change': change, 'updated': nav_date.strftime('%d.%m.%Y'),
+                                 'data_source': 'Goldman Sachs'})
                   dates.append(nav_date)
               return {**old_data, 'updated': min(dates).strftime('%d.%m.%Y'),
                       'source': 'Goldman Sachs', 'source_url': SOURCE, 'funds': output}
@@ -241,12 +242,15 @@ jobs:
 
 
           def apply_newer_ft_quotes(data):
+              # Returns True only if FT answered for every fund, so the check time is honest.
+              all_read = True
               for fund in data['funds']:
                   isin = fund['isin']
                   try:
                       nav, change_pct, nav_date = read_ft(isin)
                   except Exception as exc:
                       print(f'FT unavailable for {isin}: {exc}')
+                      all_read = False
                       continue
                   current_date = datetime.strptime(fund['updated'], '%d.%m.%Y').date()
                   if nav_date > date.today() or nav_date <= current_date:
@@ -265,11 +269,13 @@ jobs:
                   print(f'{isin} updated from FT: {nav:.2f} RON | {nav_date}')
               dates = [datetime.strptime(f['updated'], '%d.%m.%Y').date() for f in data['funds']]
               data['updated'] = min(dates).strftime('%d.%m.%Y')
+              return all_read
 
 
           def main(path=Path('funds.json')):
               old_data = json.loads(path.read_text(encoding='utf-8'))
               source_error = None
+              checked = True
               try:
                   data = build_data(old_data, read_official_funds())
               except Exception as exc:
@@ -284,10 +290,11 @@ jobs:
                   print(f'Finanzen.net fallback unavailable: {exc}')
               if source_error is not None:
                   # Goldman stopped listing these funds (Dec 2026); use the FT tearsheets instead.
-                  apply_newer_ft_quotes(data)
-              if source_error is None:
+                  checked = apply_newer_ft_quotes(data)
+              data['source'] = ' / '.join(dict.fromkeys(f.get('data_source', 'Goldman Sachs') for f in data['funds']))
+              if checked:
                   data['checked_at'] = datetime.now(timezone.utc).isoformat(timespec='seconds')
-              else:
+              if source_error is not None:
                   oldest = min(datetime.strptime(f['updated'], '%d.%m.%Y').date() for f in data['funds'])
                   age = (date.today() - oldest).days
                   print(f'::warning::Goldman source unavailable ({source_error}). Oldest NAV is from {oldest} ({age} days).')
@@ -314,7 +321,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add funds.json
-          git commit -m "Update ING fund NAVs from Goldman Sachs"
+          git commit -m "Update ING fund NAVs"
           git pull --rebase origin main
           git push origin HEAD:main
       - name: Configure GitHub Pages

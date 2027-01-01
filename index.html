@@ -678,7 +678,8 @@ document.getElementById("fundsdate").textContent=
 (data.checked_at ? " • Verificat: " + new Intl.DateTimeFormat("ro-RO", {dateStyle:"short", timeStyle:"short", timeZone:"Europe/Bucharest"}).format(new Date(data.checked_at)) : "");
 
 const lastCheck = Date.parse(data.checked_at);
-const delayed = !Number.isFinite(lastCheck) || Date.now() - lastCheck > 3 * 60 * 60 * 1000;
+// GitHub starts scheduled runs hours late; NAVs change once a day.
+const delayed = !Number.isFinite(lastCheck) || Date.now() - lastCheck > 24 * 60 * 60 * 1000;
 document.getElementById("fundsdate").classList.toggle("bad", delayed);
 if (delayed) document.getElementById("fundsdate").textContent += " • Verificarea automată întârzie; valorile afișate sunt ultimele confirmate.";
 
